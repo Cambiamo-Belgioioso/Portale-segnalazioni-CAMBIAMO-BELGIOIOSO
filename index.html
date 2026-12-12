@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutti Insieme Cambiamo Belgioioso – Portale Segnalazioni</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --brand-primary: #0b2545;
+      --brand-secondary: #134074;
+      --brand-accent: #d99b26;
+      --brand-surface: #f4f7fb;
+    }
+
+    /* Modalità stampa: nasconde solo ciò che è marcato .no-print */
+    body.printing-single-report .report-row:not(.is-print-target) {
+      display: none !important;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #000000 !important; }
+      .print-break { break-inside: avoid; }
+      main { padding-top: 0 !important; }
+    }
+  </style>
+</head>
+<body style="background-color: var(--brand-surface);" class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- HEADER ISTITUZIONALE CON LOGO -->
+  <header style="background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-secondary) 100%); border-bottom: 4px solid var(--brand-accent);" class="text-white shadow-md no-print">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div id="logoWrapper" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white/95 p-1.5 shadow flex items-center justify-center shrink-0 overflow-hidden">
+          <img id="brandLogoImg" src="" alt="Logo Tutti Insieme Cambiamo Belgioioso" class="max-h-full max-w-full object-contain hidden" />
+          <div id="brandLogoFallback" class="w-full h-full rounded-lg flex flex-col items-center justify-center text-center leading-none" style="background-color: var(--brand-primary);">
+            <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--brand-accent);">Tutti Insieme</span>
+            <span class="text-xs font-extrabold text-white mt-0.5">CB</span>
+          </div>
+        </div>
+        <div>
+          <div class="inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded mb-1" style="background-color: rgba(217, 155, 38, 0.22); color: #fcd34d;">
+            Gruppo Consiliare • Belgioioso (PV)
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight">Tutti Insieme Cambiamo Belgioioso</h1>
+          <p class="text-xs sm:text-sm text-blue-100">Portale Segnalazioni Territoriali del Comune di Belgioioso</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-2">
+        <button id="btnNavCitizen" onclick="switchMode('citizen')" class="px-3.5 py-2 rounded-lg text-sm font-bold bg-white shadow-sm" style="color: var(--brand-primary);">
+          Area Cittadino
+        </button>
+        <button id="btnNavCouncilor" onclick="switchMode('councilor')" class="px-3.5 py-2 rounded-lg text-sm font-bold text-white hover:opacity-95 border border-white/25" style="background-color: rgba(11, 37, 69, 0.55);">
+          Area Consiglieri
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- BANNER STAMPA (VISIBILE SOLO IN STAMPA PER I CONSIGLIERI) -->
+  <div id="printHeaderBanner" class="hidden print:flex items-center justify-between border-b-2 border-slate-800 pb-3 mb-4 max-w-5xl mx-auto px-4 pt-4">
+    <div>
+      <p class="text-xs uppercase font-bold text-slate-600">Gruppo Consiliare – Comune di Belgioioso (PV)</p>
+      <h2 id="printBannerTitle" class="text-xl font-extrabold text-slate-900">Tutti Insieme Cambiamo Belgioioso – Report Segnalazioni</h2>
+      <p id="printBannerSubtitle" class="text-xs text-slate-600 mt-0.5"></p>
+    </div>
+    <img id="printLogoImg" src="" alt="Logo" class="h-14 object-contain hidden" />
+  </div>
+
+  <!-- MAIN -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+    <!-- PANORAMICA TERRITORIALE AGGREGATA + GRAFICI (VISIBILE A TUTTI E STAMPABILE IN AREA CONSIGLIERI) -->
+    <section id="territoryOverviewSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 sm:p-6 print-break no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold" style="color: var(--brand-primary);">Quadro Segnalazioni sul Territorio</h2>
+          <p class="text-xs text-slate-500">Conteggi per tipologia e andamento mensile (nessun dato personale visibile pubblicamente)</p>
+        </div>
+        <span id="totalBadge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border" style="background-color: #eef4fb; color: var(--brand-primary); border-color: #c7d9ee;">
+          Totale segnalazioni: 0
+        </span>
+      </div>
+
+      <div id="categorySummaryList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <div class="h-64 flex flex-col justify-between bg-slate-50/70 rounded-xl p-3.5 border border-slate-100">
+          <div class="text-xs font-bold text-slate-700 mb-1">Distribuzione per Tipologia</div>
+          <div class="relative flex-1 min-h-0">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="h-64 flex flex-col justify-between bg-slate-50/70 rounded-xl p-3.5 border border-slate-100">
+          <div class="text-xs font-bold text-slate-700 mb-1">Tipologie per Mese (Mese Corrente e Mesi Passati)</div>
+          <div class="relative flex-1 min-h-0">
+            <canvas id="monthlyCategoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AREA CITTADINO -->
+    <section id="citizenSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 sm:p-6 no-print">
+      <div class="mb-4 pb-3 border-b border-slate-100">
+        <h2 class="text-lg sm:text-xl font-bold" style="color: var(--brand-primary);">Invia una Segnalazione</h2>
+        <p class="text-xs text-slate-500">Puoi inviare in modalità incognita come <strong>Cittadino di Belgioioso</strong> oppure indicare <strong>Nome e Cognome</strong> con recapito e consenso per ricevere aggiornamenti.</p>
+      </div>
+
+      <form id="citizenForm" onsubmit="handleCitizenSubmit(event)" class="space-y-4">
+
+        <!-- MODALITÀ IDENTIFICAZIONE CITTADINO -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <label class="block text-xs font-bold text-slate-700">Modalità di segnalazione</label>
+          <div class="flex flex-wrap gap-4">
+            <label class="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input type="radio" name="citIdentityMode" value="incognito" checked onchange="toggleCitizenIdentityFields()" />
+              <span>Cittadino di Belgioioso (incognita)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input type="radio" name="citIdentityMode" value="named" onchange="toggleCitizenIdentityFields()" />
+              <span>Nome e Cognome (con aggiornamenti)</span>
+            </label>
+          </div>
+
+          <div id="citNamedFields" class="hidden space-y-3 pt-2 border-t border-slate-200">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nome e Cognome</label>
+                <input type="text" id="citAuthor" placeholder="Es. Mario Rossi" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Recapito (Email o Telefono per aggiornamenti)</label>
+                <input type="text" id="citContact" placeholder="Es. nome@email.it o 333 1234567" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+              </div>
+            </div>
+
+            <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer bg-white p-3 rounded-lg border border-slate-200">
+              <input type="checkbox" id="citPrivacyConsent" class="mt-0.5 rounded border-slate-300" />
+              <span>
+                <strong>Consenso al trattamento dei dati:</strong> dichiaro di prestare l'ok al trattamento del mio nome, cognome e recapito da parte del gruppo consiliare <em>Tutti Insieme Cambiamo Belgioioso</em> esclusivamente per gestire la segnalazione e ricevere aggiornamenti sul suo andamento.
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- ZONA / VIA / FRAZIONE + TIPOLOGIA -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Zona / Via / Frazione a Belgioioso</label>
+            <select id="citLocationSelect" required onchange="toggleCustomLocation('citLocationSelect', 'citCustomLocationWrap', 'citCustomLocation')" class="location-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#134074]">
+              <option value="">Seleziona zona, via o frazione...</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipologia Segnalazione</label>
+            <select id="citCategory" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#134074]">
+              <option value="">Seleziona tipologia...</option>
+              <option value="Olfattive / Miasmi">Olfattive / Miasmi</option>
+              <option value="Strutturali">Strutturali</option>
+              <option value="Logistica & Traffico">Logistica & Traffico</option>
+              <option value="Schiamazzi Notturni">Schiamazzi Notturni</option>
+              <option value="Cosa Non Funziona (Anonime)">Cosa Non Funziona (Anonime)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="citCustomLocationWrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Specifica via, zona o frazione</label>
+          <input type="text" id="citCustomLocation" placeholder="Indica la via o località precisa..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Dettagli / Note</label>
+          <textarea id="citNotes" rows="3" required placeholder="Descrivi brevemente il problema riscontrato..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <span id="citizenFeedback" class="text-sm font-semibold text-emerald-700"></span>
+          <button type="submit" id="citSubmitBtn" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm hover:opacity-95" style="background-color: var(--brand-primary);">
+            Invia Segnalazione
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- AREA CONSIGLIERI -->
+    <section id="councilorSection" class="hidden space-y-6">
+
+      <!-- LOGIN CONSIGLIERI -->
+      <div id="councilorLoginBox" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 max-w-md mx-auto no-print">
+        <h2 class="text-lg font-bold mb-1" style="color: var(--brand-primary);">Accesso Riservato Consiglieri</h2>
+        <p class="text-xs text-slate-500 mb-4">Inserisci cognome e codice personale per visualizzare, inserire e stampare tutte le segnalazioni.</p>
+        <form onsubmit="handleCouncilorLogin(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cognome</label>
+            <input type="text" id="loginSurname" required placeholder="Es. Pernice" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Codice Accesso</label>
+            <input type="password" id="loginCode" required placeholder="Codice personale" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+          </div>
+          <p id="loginError" class="text-xs font-semibold text-red-600 hidden">Credenziali non valide. Controlla cognome e codice.</p>
+          <button type="submit" class="w-full py-2.5 rounded-xl text-white text-sm font-bold hover:opacity-95" style="background-color: var(--brand-primary);">
+            Entra nell'Area Consiglieri
+          </button>
+        </form>
+      </div>
+
+      <!-- WORKSPACE CONSIGLIERE -->
+      <div id="councilorWorkspace" class="hidden space-y-6">
+
+        <!-- BARRA CONSIGLIERE + STAMPA INTERO REPORT -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <p class="text-xs text-slate-500">Sessione nominativa attiva</p>
+            <p id="activeCouncilorLabel" class="text-sm font-extrabold" style="color: var(--brand-primary);"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="printFullReport()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold hover:bg-emerald-800">
+              Stampa Intero Report (con Grafici)
+            </button>
+            <button onclick="logoutCouncilor()" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold hover:bg-slate-300">
+              Esci
+            </button>
+          </div>
+        </div>
+
+        <!-- IMPOSTAZIONE LOGO E PALETTE DEL GRUPPO -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 no-print">
+          <h3 class="text-base font-bold mb-1" style="color: var(--brand-primary);">Identità Visiva: Logo e Colori del Gruppo</h3>
+          <p class="text-xs text-slate-500 mb-4">Carica il logo "Tutti Insieme Cambiamo Belgioioso" e scegli la palette cromatica coordinata.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div>
+              <label for="logoFileInput" class="block text-xs font-bold text-slate-700 mb-1">Carica immagine logo (PNG, JPG, SVG)</label>
+              <input type="file" id="logoFileInput" accept="image/*" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200" />
+              <button type="button" onclick="resetLogo()" class="mt-2 text-xs font-semibold text-slate-500 hover:text-slate-800 underline">
+                Ripristina logo predefinito
+              </button>
+            </div>
+            <div>
+              <label for="paletteSelect" class="block text-xs font-bold text-slate-700 mb-1">Palette colori coordinata</label>
+              <select id="paletteSelect" onchange="applyPalette(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="civico-oro">Blu Istituzionale + Azzurro + Oro</option>
+                <option value="verde-territorio">Verde Bosco + Blu Scuro + Oro</option>
+                <option value="bordeaux-civico">Bordeaux Civico + Blu Notte + Oro</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- NUOVA SEGNALAZIONE DA CONSIGLIERE (SOLO NOMINATIVA) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-bold" style="color: var(--brand-primary);">Inserisci Segnalazione (Modalità Nominativa Consigliere)</h3>
+              <p class="text-xs text-slate-500">La segnalazione verrà registrata direttamente a tuo nome nell'archivio centrale.</p>
+            </div>
+            <span id="councilorAuthorBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200"></span>
+          </div>
+
+          <form id="councilorForm" onsubmit="handleCouncilorSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Zona / Via / Frazione</label>
+                <select id="consLocationSelect" required onchange="toggleCustomLocation('consLocationSelect', 'consCustomLocationWrap', 'consCustomLocation')" class="location-select w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#134074]">
+                  <option value="">Seleziona zona, via o frazione...</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tipologia Segnalazione</label>
+                <select id="consCategory" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#134074]">
+                  <option value="">Seleziona tipologia...</option>
+                  <option value="Olfattive / Miasmi">Olfattive / Miasmi</option>
+                  <option value="Strutturali">Strutturali</option>
+                  <option value="Logistica & Traffico">Logistica & Traffico</option>
+                  <option value="Schiamazzi Notturni">Schiamazzi Notturni</option>
+                  <option value="Cosa Non Funziona (Anonime)">Cosa Non Funziona (Anonime)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="consCustomLocationWrap" class="hidden">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Specifica via, zona o frazione</label>
+              <input type="text" id="consCustomLocation" placeholder="Indica la via o località precisa..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Dettagli / Note del Consigliere</label>
+              <textarea id="consNotes" rows="3" required placeholder="Descrivi la segnalazione..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <span id="councilorFeedback" class="text-sm font-semibold text-emerald-700"></span>
+              <button type="submit" id="consSubmitBtn" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold hover:opacity-95" style="background-color: var(--brand-primary);">
+                Salva Segnalazione Nominativa
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ELENCO COMPLETO RISERVATO AI CONSIGLIERI (STAMPA SINGOLA O INTERA) -->
+        <div id="councilorReportsCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-bold" style="color: var(--brand-primary);">Archivio Completo Segnalazioni (Riservato Consiglieri)</h3>
+              <p class="text-xs text-slate-500">Puoi stampare l'intero report oppure una singola segnalazione con i grafici</p>
+            </div>
+            <div class="no-print flex items-center gap-2">
+              <label for="filterCategory" class="text-xs font-bold text-slate-600">Filtra tipo:</label>
+              <select id="filterCategory" onchange="renderReportsTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
+                <option value="ALL">Tutte le tipologie</option>
+                <option value="Olfattive / Miasmi">Olfattive / Miasmi</option>
+                <option value="Strutturali">Strutturali</option>
+                <option value="Logistica & Traffico">Logistica & Traffico</option>
+                <option value="Schiamazzi Notturni">Schiamazzi Notturni</option>
+                <option value="Cosa Non Funziona (Anonime)">Cosa Non Funziona (Anonime)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Codice</th>
+                  <th class="py-2.5 px-3 font-bold">Data / Ora</th>
+                  <th class="py-2.5 px-3 font-bold">Inserito da</th>
+                  <th class="py-2.5 px-3 font-bold">Segnalante / Contatto</th>
+                  <th class="py-2.5 px-3 font-bold">Zona / Via / Frazione</th>
+                  <th class="py-2.5 px-3 font-bold">Tipologia</th>
+                  <th class="py-2.5 px-3 font-bold">Note</th>
+                  <th class="py-2.5 px-3 font-bold no-print">Stampa</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer style="background-color: var(--brand-primary);" class="text-slate-200 text-xs py-4 px-4 mt-8 no-print">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span><strong>Tutti Insieme Cambiamo Belgioioso</strong> – Gruppo Consiliare • Comune di Belgioioso (PV)</span>
+      <span>Portale segnalazioni territoriali</span>
+    </div>
+  </footer>
+
+  <!-- FIREBASE SDK + LOGICA PORTALE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      doc,
+      setDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      increment,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIGURAZIONE FIREBASE (INSERITA CON I TUOI DATI)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAVj4b5ucq06SEBdrt1ywSUvAN12HXlW0s",
+      authDomain: "cambiamo-belgioioso.firebaseapp.com",
+      projectId: "cambiamo-belgioioso",
+      storageBucket: "cambiamo-belgioioso.firebasestorage.app",
+      messagingSenderId: "185336348111",
+      appId: "1:185336348111:web:2c77aeca907ffb2c57e6ba",
+      measurementId: "G-ET64D423QP"
+    };
+
+    const DEFAULT_LOGO_URL = "";
+    const LOGO_STORAGE_KEY = "tutti_insieme_cb_logo_v1";
+    const PALETTE_STORAGE_KEY = "tutti_insieme_cb_palette_v1";
+
+    const PALETTES = {
+      "civico-oro": { primary: "#0b2545", secondary: "#134074", accent: "#d99b26", surface: "#f4f7fb" },
+      "verde-territorio": { primary: "#14532d", secondary: "#166534", accent: "#eab308", surface: "#f3f7f4" },
+      "bordeaux-civico": { primary: "#58181f", secondary: "#7f1d1d", accent: "#d99b26", surface: "#faf5f5" }
+    };
+
+    const LOCATION_GROUPS = [
+      {
+        group: "Zone del Territorio",
+        items: [
+          "Zona Industriale",
+          "Zona Stazione",
+          "Direzione Corteolona",
+          "Direzione Santa Margherita",
+          "Centro Storico / Castello"
+        ]
+      },
+      {
+        group: "Frazioni e Località",
+        items: [
+          "Frazione Sant'Alessio con Vialone",
+          "Frazione / Località Miradolo / Vicinanze",
+          "Altra frazione o località (specifica sotto)"
+        ]
+      },
+      {
+        group: "Piazze e Vie Principali",
+        items: [
+          "Piazza Vittorio Veneto",
+          "Piazza della Libertà",
+          "Via Garibaldi",
+          "Via Roma",
+          "Via Cavour",
+          "Via Mazzini",
+          "Via Matteotti",
+          "Via Dante Alighieri",
+          "Via XXV Aprile",
+          "Via IV Novembre",
+          "Via Marconi",
+          "Via Verdi",
+          "Via Stazione",
+          "Via Corteolona",
+          "Via Santa Margherita",
+          "Via Artigianato / Zona Industriale",
+          "Altra via (specifica sotto)"
+        ]
+      }
+    ];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const COUNCILORS = {
+      "pernice": "1",
+      "scimone": "2",
+      "moraschini": "3",
+      "molinari": "4"
+    };
+
+    const CATEGORIES = [
+      { name: "Olfattive / Miasmi", color: "#d97706", bg: "bg-amber-50 border-amber-200 text-amber-900" },
+      { name: "Strutturali", color: "#0b2545", bg: "bg-blue-50 border-blue-200 text-blue-900" },
+      { name: "Logistica & Traffico", color: "#0284c7", bg: "bg-sky-50 border-sky-200 text-sky-900" },
+      { name: "Schiamazzi Notturni", color: "#7c3aed", bg: "bg-violet-50 border-violet-200 text-violet-900" },
+      { name: "Cosa Non Funziona (Anonime)", color: "#475569", bg: "bg-slate-100 border-slate-300 text-slate-800" }
+    ];
+
+    let activeCouncilor = null;
+    let allReportsCache = [];
+    let unsubscribeReports = null;
+    let categoryChartInstance = null;
+    let monthlyChartInstance = null;
+    let latestStatsData = {};
+
+    function populateLocationSelects() {
+      document.querySelectorAll(".location-select").forEach(select => {
+        const firstOption = select.options[0];
+        select.innerHTML = "";
+        if (firstOption) select.appendChild(firstOption);
+
+        LOCATION_GROUPS.forEach(grp => {
+          const optgroup = document.createElement("optgroup");
+          optgroup.label = grp.group;
+          grp.items.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item;
+            opt.textContent = item;
+            optgroup.appendChild(opt);
+          });
+          select.appendChild(optgroup);
+        });
+      });
+    }
+
+    window.toggleCustomLocation = function(selectId, wrapId, inputId) {
+      const val = document.getElementById(selectId).value;
+      const wrap = document.getElementById(wrapId);
+      const input = document.getElementById(inputId);
+      const needsCustom = val.toLowerCase().includes("specifica sotto");
+
+      if (needsCustom) {
+        wrap.classList.remove("hidden");
+        input.required = true;
+      } else {
+        wrap.classList.add("hidden");
+        input.required = false;
+        input.value = "";
+      }
+    };
+
+    function resolveLocation(selectId, customInputId) {
+      const selected = document.getElementById(selectId).value.trim();
+      const customVal = document.getElementById(customInputId).value.trim();
+      if (selected.toLowerCase().includes("specifica sotto")) {
+        return customVal || selected;
+      }
+      return customVal ? `${selected} – ${customVal}` : selected;
+    }
+
+    window.toggleCitizenIdentityFields = function() {
+      const mode = document.querySelector('input[name="citIdentityMode"]:checked').value;
+      const namedBox = document.getElementById("citNamedFields");
+      const authorInput = document.getElementById("citAuthor");
+      const privacyChk = document.getElementById("citPrivacyConsent");
+
+      if (mode === "named") {
+        namedBox.classList.remove("hidden");
+        authorInput.required = true;
+        privacyChk.required = true;
+      } else {
+        namedBox.classList.add("hidden");
+        authorInput.required = false;
+        privacyChk.required = false;
+        authorInput.value = "";
+        document.getElementById("citContact").value = "";
+        privacyChk.checked = false;
+      }
+    };
+
+    function renderBrandLogo(src) {
+      const headerImg = document.getElementById("brandLogoImg");
+      const printImg = document.getElementById("printLogoImg");
+      const fallback = document.getElementById("brandLogoFallback");
+
+      if (src) {
+        headerImg.src = src;
+        headerImg.classList.remove("hidden");
+        printImg.src = src;
+        printImg.classList.remove("hidden");
+        fallback.classList.add("hidden");
+      } else {
+        headerImg.src = "";
+        headerImg.classList.add("hidden");
+        printImg.src = "";
+        printImg.classList.add("hidden");
+        fallback.classList.remove("hidden");
+      }
+    }
+
+    function initBrandAppearance() {
+      const savedPalette = localStorage.getItem(PALETTE_STORAGE_KEY) || "civico-oro";
+      const selectEl = document.getElementById("paletteSelect");
+      if (selectEl) selectEl.value = savedPalette;
+      applyPalette(savedPalette, false);
+
+      const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || DEFAULT_LOGO_URL;
+      renderBrandLogo(savedLogo);
+    }
+
+    window.applyPalette = function(paletteKey, persist = true) {
+      const p = PALETTES[paletteKey] || PALETTES["civico-oro"];
+      document.documentElement.style.setProperty("--brand-primary", p.primary);
+      document.documentElement.style.setProperty("--brand-secondary", p.secondary);
+      document.documentElement.style.setProperty("--brand-accent", p.accent);
+      document.documentElement.style.setProperty("--brand-surface", p.surface);
+      if (persist) {
+        localStorage.setItem(PALETTE_STORAGE_KEY, paletteKey);
+      }
+    };
+
+    window.handleLogoUpload = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        try {
+          localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
+        } catch (err) {
+          console.warn("Immagine troppo grande per localStorage, mostrata solo nella sessione corrente.");
+        }
+        renderBrandLogo(dataUrl);
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.resetLogo = function() {
+      localStorage.removeItem(LOGO_STORAGE_KEY);
+      const inputEl = document.getElementById("logoFileInput");
+      if (inputEl) inputEl.value = "";
+      renderBrandLogo(DEFAULT_LOGO_URL);
+    };
+
+    function generateCode() {
+      const now = new Date();
+      const rnd = Math.floor(100 + Math.random() * 900);
+      return `CB-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${rnd}`;
+    }
+
+    function formatNow() {
+      return new Date().toLocaleString("it-IT", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function formatMonthLabel(monthKey) {
+      const [yearStr, monthStr] = monthKey.split("-");
+      const dt = new Date(Number(yearStr), Number(monthStr) - 1, 1);
+      return dt.toLocaleDateString("it-IT", { month: "short", year: "2-digit" });
+    }
+
+    function getLastMonthsKeys(count = 6) {
+      const keys = [];
+      const base = new Date();
+      for (let i = count - 1; i >= 0; i--) {
+        const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+        keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+      }
+      return keys;
+    }
+
+    function startPublicStatsListener() {
+      const statsRef = doc(db, "statistiche", "territorio");
+      onSnapshot(statsRef, (snap) => {
+        latestStatsData = snap.exists() ? snap.data() : {};
+        renderTerritorySummary(latestStatsData);
+      });
+    }
+
+    function startCouncilorReportsListener() {
+      if (unsubscribeReports) unsubscribeReports();
+      const q = query(collection(db, "segnalazioni"), orderBy("createdAt", "desc"));
+      unsubscribeReports = onSnapshot(q, (snapshot) => {
+        allReportsCache = snapshot.docs.map(d => ({ _id: d.id, ...d.data() }));
+        renderReportsTable();
+      });
+    }
+
+    async function saveReportToFirebase(payload) {
+      const monthKey = getCurrentMonthKey();
+
+      await addDoc(collection(db, "segnalazioni"), {
+        ...payload,
+        monthKey: monthKey,
+        createdAt: serverTimestamp()
+      });
+
+      const statsRef = doc(db, "statistiche", "territorio");
+      await setDoc(statsRef, {
+        totale: increment(1),
+        [payload.category]: increment(1),
+        mesi: {
+          [monthKey]: {
+            [payload.category]: increment(1)
+          }
+        }
+      }, { merge: true });
+    }
+
+    function updatePrintSectionsVisibility() {
+      const overviewSec = document.getElementById("territoryOverviewSection");
+      const reportsCard = document.getElementById("councilorReportsCard");
+      const banner = document.getElementById("printHeaderBanner");
+
+      const canPrint = Boolean(activeCouncilor);
+      overviewSec.classList.toggle("no-print", !canPrint);
+      reportsCard.classList.toggle("no-print", !canPrint);
+      banner.classList.toggle("print:hidden", !canPrint);
+    }
+
+    window.switchMode = function(mode) {
+      const citBtn = document.getElementById("btnNavCitizen");
+      const consBtn = document.getElementById("btnNavCouncilor");
+      const citSec = document.getElementById("citizenSection");
+      const consSec = document.getElementById("councilorSection");
+
+      if (mode === "citizen") {
+        citSec.classList.remove("hidden");
+        consSec.classList.add("hidden");
+        citBtn.className = "px-3.5 py-2 rounded-lg text-sm font-bold bg-white shadow-sm";
+        citBtn.style.color = "var(--brand-primary)";
+        consBtn.className = "px-3.5 py-2 rounded-lg text-sm font-bold text-white hover:opacity-95 border border-white/25";
+        consBtn.style.backgroundColor = "rgba(11, 37, 69, 0.55)";
+      } else {
+        citSec.classList.add("hidden");
+        consSec.classList.remove("hidden");
+        consBtn.className = "px-3.5 py-2 rounded-lg text-sm font-bold bg-white shadow-sm";
+        consBtn.style.color = "var(--brand-primary)";
+        citBtn.className = "px-3.5 py-2 rounded-lg text-sm font-bold text-white hover:opacity-95 border border-white/25";
+        citBtn.style.backgroundColor = "rgba(11, 37, 69, 0.55)";
+        syncCouncilorUI();
+      }
+      updatePrintSectionsVisibility();
+    };
+
+    window.handleCitizenSubmit = async function(event) {
+      event.preventDefault();
+      const btn = document.getElementById("citSubmitBtn");
+      const feedback = document.getElementById("citizenFeedback");
+      const mode = document.querySelector('input[name="citIdentityMode"]:checked').value;
+
+      let author = "Cittadino di Belgioioso";
+      let contact = "";
+      let privacyConsent = false;
+
+      if (mode === "named") {
+        author = document.getElementById("citAuthor").value.trim();
+        contact = document.getElementById("citContact").value.trim();
+        privacyConsent = document.getElementById("citPrivacyConsent").checked;
+
+        if (!author) {
+          feedback.textContent = "Inserisci Nome e Cognome oppure scegli Cittadino di Belgioioso.";
+          return;
+        }
+        if (!privacyConsent) {
+          feedback.textContent = "Conferma l'ok al trattamento dei dati per inviare i tuoi riferimenti.";
+          return;
+        }
+      }
+
+      btn.disabled = true;
+      feedback.textContent = "Invio in corso...";
+
+      const payload = {
+        code: generateCode(),
+        timestamp: formatNow(),
+        submittedBy: "Cittadino",
+        identityMode: mode,
+        author: author,
+        contact: contact,
+        privacyConsent: privacyConsent,
+        location: resolveLocation("citLocationSelect", "citCustomLocation"),
+        category: document.getElementById("citCategory").value,
+        notes: document.getElementById("citNotes").value.trim()
+      };
+
+      try {
+        await saveReportToFirebase(payload);
+        document.getElementById("citizenForm").reset();
+        toggleCitizenIdentityFields();
+        toggleCustomLocation("citLocationSelect", "citCustomLocationWrap", "citCustomLocation");
+        feedback.textContent = "Segnalazione inviata con successo. Grazie per il contributo.";
+      } catch (err) {
+        feedback.textContent = "Errore durante l'invio. Verifica le regole o la configurazione Firebase.";
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.handleCouncilorLogin = function(event) {
+      event.preventDefault();
+      const surname = document.getElementById("loginSurname").value.trim().toLowerCase();
+      const code = document.getElementById("loginCode").value.trim();
+      const errorEl = document.getElementById("loginError");
+
+      if (COUNCILORS[surname] && COUNCILORS[surname] === code) {
+        activeCouncilor = surname.charAt(0).toUpperCase() + surname.slice(1);
+        errorEl.classList.add("hidden");
+        document.getElementById("loginSurname").value = "";
+        document.getElementById("loginCode").value = "";
+        syncCouncilorUI();
+      } else {
+        errorEl.classList.remove("hidden");
+      }
+    };
+
+    window.logoutCouncilor = function() {
+      activeCouncilor = null;
+      allReportsCache = [];
+      if (unsubscribeReports) {
+        unsubscribeReports();
+        unsubscribeReports = null;
+      }
+      syncCouncilorUI();
+    };
+
+    function syncCouncilorUI() {
+      const loginBox = document.getElementById("councilorLoginBox");
+      const workspace = document.getElementById("councilorWorkspace");
+      const label = document.getElementById("activeCouncilorLabel");
+      const badge = document.getElementById("councilorAuthorBadge");
+
+      if (activeCouncilor) {
+        loginBox.classList.add("hidden");
+        workspace.classList.remove("hidden");
+        label.textContent = `Consigliere: ${activeCouncilor}`;
+        if (badge) badge.textContent = `Segnalante: Consigliere ${activeCouncilor}`;
+        startCouncilorReportsListener();
+      } else {
+        loginBox.classList.remove("hidden");
+        workspace.classList.add("hidden");
+      }
+      updatePrintSectionsVisibility();
+    }
+
+    window.handleCouncilorSubmit = async function(event) {
+      event.preventDefault();
+      if (!activeCouncilor) return;
+
+      const btn = document.getElementById("consSubmitBtn");
+      const feedback = document.getElementById("councilorFeedback");
+
+      btn.disabled = true;
+      feedback.textContent = "Salvataggio in corso...";
+
+      const payload = {
+        code: generateCode(),
+        timestamp: formatNow(),
+        submittedBy: `Consigliere ${activeCouncilor}`,
+        identityMode: "councilor_named",
+        author: `Consigliere ${activeCouncilor}`,
+        contact: "Accesso identificativo consigliere",
+        privacyConsent: true,
+        location: resolveLocation("consLocationSelect", "consCustomLocation"),
+        category: document.getElementById("consCategory").value,
+        notes: document.getElementById("consNotes").value.trim()
+      };
+
+      try {
+        await saveReportToFirebase(payload);
+        document.getElementById("councilorForm").reset();
+        toggleCustomLocation("consLocationSelect", "consCustomLocationWrap", "consCustomLocation");
+        feedback.textContent = `Segnalazione ${payload.code} registrata a nome del Consigliere ${activeCouncilor}.`;
+      } catch (err) {
+        feedback.textContent = "Errore nel salvataggio su Firebase.";
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function renderTerritorySummary(statsData) {
+      const total = statsData.totale || 0;
+      document.getElementById("totalBadge").textContent = `Totale segnalazioni: ${total}`;
+
+      const summaryContainer = document.getElementById("categorySummaryList");
+      summaryContainer.innerHTML = CATEGORIES.map(cat => `
+        <div class="rounded-xl border p-3 ${cat.bg}">
+          <div class="text-xs font-bold truncate">${cat.name}</div>
+          <div class="text-2xl font-extrabold mt-1">${statsData[cat.name] || 0}</div>
+        </div>
+      `).join("");
+
+      // 1. Grafico distribuzione per tipologia
+      const catCtx = document.getElementById("categoryChart").getContext("2d");
+      const catValues = CATEGORIES.map(cat => statsData[cat.name] || 0);
+      const catLabels = CATEGORIES.map(cat => cat.name);
+      const catColors = CATEGORIES.map(cat => cat.color);
+
+      if (categoryChartInstance) {
+        categoryChartInstance.data.labels = catLabels;
+        categoryChartInstance.data.datasets[0].data = catValues;
+        categoryChartInstance.data.datasets[0].backgroundColor = catColors;
+        categoryChartInstance.update();
+      } else {
+        categoryChartInstance = new Chart(catCtx, {
+          type: "doughnut",
+          data: {
+            labels: catLabels,
+            datasets: [{
+              data: catValues,
+              backgroundColor: catColors,
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { boxWidth: 10, font: { size: 10 } }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Grafico tipologie nel mese corrente e mesi passati
+      const monthKeys = getLastMonthsKeys(6);
+      const monthLabels = monthKeys.map(formatMonthLabel);
+      const mesiMap = statsData.mesi || {};
+
+      const monthlyDatasets = CATEGORIES.map(cat => ({
+        label: cat.name,
+        backgroundColor: cat.color,
+        data: monthKeys.map(mk => (mesiMap[mk] && mesiMap[mk][cat.name]) ? mesiMap[mk][cat.name] : 0)
+      }));
+
+      const monthCtx = document.getElementById("monthlyCategoryChart").getContext("2d");
+      if (monthlyChartInstance) {
+        monthlyChartInstance.data.labels = monthLabels;
+        monthlyChartInstance.data.datasets = monthlyDatasets;
+        monthlyChartInstance.update();
+      } else {
+        monthlyChartInstance = new Chart(monthCtx, {
+          type: "bar",
+          data: {
+            labels: monthLabels,
+            datasets: monthlyDatasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+            },
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { boxWidth: 10, font: { size: 10 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function clearSinglePrintTarget() {
+      document.body.classList.remove("printing-single-report");
+      document.querySelectorAll(".report-row").forEach(row => row.classList.remove("is-print-target"));
+    }
+
+    window.printFullReport = function() {
+      if (!activeCouncilor) return;
+      clearSinglePrintTarget();
+      document.getElementById("printBannerTitle").textContent = "Tutti Insieme Cambiamo Belgioioso – Report Completo Segnalazioni";
+      document.getElementById("printBannerSubtitle").textContent = `Stampato da Consigliere ${activeCouncilor} il ${formatNow()}`;
+      window.print();
+    };
+
+    window.printSingleReport = function(rowDomId, reportCode) {
+      if (!activeCouncilor) return;
+      clearSinglePrintTarget();
+      const targetRow = document.getElementById(rowDomId);
+      if (!targetRow) return;
+
+      document.body.classList.add("printing-single-report");
+      targetRow.classList.add("is-print-target");
+      document.getElementById("printBannerTitle").textContent = `Segnalazione ${reportCode} – Tutti Insieme Cambiamo Belgioioso`;
+      document.getElementById("printBannerSubtitle").textContent = `Stampato da Consigliere ${activeCouncilor} il ${formatNow()}`;
+      window.print();
+      setTimeout(clearSinglePrintTarget, 400);
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.renderReportsTable = function() {
+      const tbody = document.getElementById("reportsTableBody");
+      if (!tbody || !activeCouncilor) return;
+
+      const filter = document.getElementById("filterCategory").value;
+      const list = allReportsCache.filter(item => filter === "ALL" || item.category === filter);
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Nessuna segnalazione presente per il filtro selezionato.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((item, idx) => {
+        const rowId = `reportRow_${idx}_${String(item.code || idx).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+        const contactLine = item.contact ? `<br><span class="text-slate-500">${escapeHtml(item.contact)}</span>` : "";
+        const consentBadge = (item.identityMode === "named" && item.privacyConsent)
+          ? `<br><span class="text-[11px] text-emerald-700 font-semibold">OK trattamento dati</span>`
+          : "";
+        return `
+          <tr id="${rowId}" class="report-row hover:bg-slate-50 align-top">
+            <td class="py-2.5 px-3 font-mono text-xs font-bold whitespace-nowrap">${escapeHtml(item.code)}</td>
+            <td class="py-2.5 px-3 text-xs whitespace-nowrap">${escapeHtml(item.timestamp)}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold whitespace-nowrap">${escapeHtml(item.submittedBy)}</td>
+            <td class="py-2.5 px-3 text-xs">${escapeHtml(item.author)}${contactLine}${consentBadge}</td>
+            <td class="py-2.5 px-3 text-xs">${escapeHtml(item.location)}</td>
+            <td class="py-2.5 px-3 text-xs font-bold">${escapeHtml(item.category)}</td>
+            <td class="py-2.5 px-3 text-xs">${escapeHtml(item.notes)}</td>
+            <td class="py-2.5 px-3 text-xs whitespace-nowrap no-print">
+              <button type="button" onclick="printSingleReport('${rowId}', '${escapeHtml(item.code)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">
+                Stampa
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    populateLocationSelects();
+    initBrandAppearance();
+    updatePrintSectionsVisibility();
+    renderTerritorySummary(latestStatsData);
+
+    signInAnonymously(auth)
+      .then(() => {
+        startPublicStatsListener();
+      })
+      .catch((error) => {
+        console.error("Errore autenticazione Firebase:", error);
+      });
+  </script>
+</body>
+</html>
