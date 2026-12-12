@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutti Insieme Cambiamo Belgioioso – Portale Segnalazioni</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --brand-primary: #0b2545;
+      --brand-secondary: #134074;
+      --brand-accent: #d99b26;
+      --brand-surface: #f4f7fb;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #000000 !important; }
+      .print-break { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body style="background-color: var(--brand-surface);" class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- HEADER ISTITUZIONALE CON LOGO -->
+  <header style="background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-secondary) 100%); border-bottom: 4px solid var(--brand-accent);" class="text-white shadow-md no-print">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div id="logoWrapper" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white/95 p-1.5 shadow flex items-center justify-center shrink-0 overflow-hidden">
+          <img id="brandLogoImg" src="" alt="Logo Tutti Insieme Cambiamo Belgioioso" class="max-h-full max-w-full object-contain hidden" />
+          <div id="brandLogoFallback" class="w-full h-full rounded-lg flex flex-col items-center justify-center text-center leading-none" style="background-color: var(--brand-primary);">
+            <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--brand-accent);">Tutti Insieme</span>
+            <span class="text-xs font-extrabold text-white mt-0.5">CB</span>
+          </div>
+        </div>
+        <div>
+          <div class="inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded mb-1" style="background-color: rgba(217, 155, 38, 0.22); color: #fcd34d;">
+            Gruppo Consiliare • Belgioioso (PV)
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight">Tutti Insieme Cambiamo Belgioioso</h1>
+          <p class="text-xs sm:text-sm text-blue-100">Portale Segnalazioni Territoriali del Comune di Belgioioso</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-2">
+        <button id="btnNavCitizen" onclick="switchMode('citizen')" class="px-3.5 py-2 rounded-lg text-sm font-bold bg-white shadow-sm" style="color: var(--brand-primary);">
+          Area Cittadino
+        </button>
+        <button id="btnNavCouncilor" onclick="switchMode('councilor')" class="px-3.5 py-2 rounded-lg text-sm font-bold text-white hover:opacity-95 border border-white/25" style="background-color: rgba(11, 37, 69, 0.55);">
+          Area Consiglieri
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- BANNER STAMPA (VISIBILE SOLO IN STAMPA) -->
+  <div class="hidden print:flex items-center justify-between border-b-2 border-slate-800 pb-3 mb-4 max-w-5xl mx-auto px-4 pt-4">
+    <div>
+      <p class="text-xs uppercase font-bold text-slate-600">Gruppo Consiliare – Comune di Belgioioso (PV)</p>
+      <h2 class="text-xl font-extrabold text-slate-900">Tutti Insieme Cambiamo Belgioioso – Report Segnalazioni</h2>
+    </div>
+    <img id="printLogoImg" src="" alt="Logo" class="h-14 object-contain hidden" />
+  </div>
+
+  <!-- MAIN -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+    <!-- PANORAMICA TERRITORIALE AGGREGATA (VISIBILE A TUTTI: SOLO NUMERI E TIPOLOGIE) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 sm:p-6 print-break">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold" style="color: var(--brand-primary);">Quadro Segnalazioni sul Territorio</h2>
+          <p class="text-xs text-slate-500">Panoramica numerica per tipologia (nessun dato personale o sensibile visibile pubblicamente)</p>
+        </div>
+        <span id="totalBadge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border" style="background-color: #eef4fb; color: var(--brand-primary); border-color: #c7d9ee;">
+          Totale segnalazioni: 0
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div id="categorySummaryList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div class="h-60 flex items-center justify-center bg-slate-50/60 rounded-xl p-3 border border-slate-100">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- AREA CITTADINO -->
+    <section id="citizenSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 sm:p-6 no-print">
+      <div class="mb-4 pb-3 border-b border-slate-100">
+        <h2 class="text-lg sm:text-xl font-bold" style="color: var(--brand-primary);">Invia una Segnalazione</h2>
+        <p class="text-xs text-slate-500">Compila il modulo e premi Invia. I dettagli saranno consultabili esclusivamente dai Consiglieri Comunali.</p>
+      </div>
+
+      <form id="citizenForm" onsubmit="handleCitizenSubmit(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nome e Cognome (o "Anonimo")</label>
+            <input type="text" id="citAuthor" required placeholder="Es. Mario Rossi oppure Anonimo" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Recapito (facoltativo)</label>
+            <input type="text" id="citContact" placeholder="Telefono o email" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Via / Località a Belgioioso</label>
+            <input type="text" id="citLocation" required placeholder="Es. Via Garibaldi, Piazza della Libertà..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipologia Segnalazione</label>
+            <select id="citCategory" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#134074]">
+              <option value="">Seleziona tipologia...</option>
+              <option value="Olfattive / Miasmi">Olfattive / Miasmi</option>
+              <option value="Strutturali">Strutturali</option>
+              <option value="Logistica & Traffico">Logistica & Traffico</option>
+              <option value="Schiamazzi Notturni">Schiamazzi Notturni</option>
+              <option value="Cosa Non Funziona (Anonime)">Cosa Non Funziona (Anonime)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Dettagli / Note</label>
+          <textarea id="citNotes" rows="3" required placeholder="Descrivi brevemente il problema riscontrato..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <span id="citizenFeedback" class="text-sm font-semibold text-emerald-700"></span>
+          <button type="submit" id="citSubmitBtn" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm hover:opacity-95" style="background-color: var(--brand-primary);">
+            Invia Segnalazione
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- AREA CONSIGLIERI -->
+    <section id="councilorSection" class="hidden space-y-6">
+
+      <!-- LOGIN CONSIGLIERI -->
+      <div id="councilorLoginBox" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 max-w-md mx-auto no-print">
+        <h2 class="text-lg font-bold mb-1" style="color: var(--brand-primary);">Accesso Riservato Consiglieri</h2>
+        <p class="text-xs text-slate-500 mb-4">Inserisci cognome e codice personale per visualizzare, inserire e stampare tutte le segnalazioni.</p>
+        <form onsubmit="handleCouncilorLogin(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cognome</label>
+            <input type="text" id="loginSurname" required placeholder="Es. Pernice" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Codice Accesso</label>
+            <input type="password" id="loginCode" required placeholder="Codice personale" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#134074]" />
+          </div>
+          <p id="loginError" class="text-xs font-semibold text-red-600 hidden">Credenziali non valide. Controlla cognome e codice.</p>
+          <button type="submit" class="w-full py-2.5 rounded-xl text-white text-sm font-bold hover:opacity-95" style="background-color: var(--brand-primary);">
+            Entra nell'Area Consiglieri
+          </button>
+        </form>
+      </div>
+
+      <!-- WORKSPACE CONSIGLIERE -->
+      <div id="councilorWorkspace" class="hidden space-y-6">
+
+        <!-- BARRA CONSIGLIERE + STAMPA -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <p class="text-xs text-slate-500">Sessione riservata attiva</p>
+            <p id="activeCouncilorLabel" class="text-sm font-extrabold" style="color: var(--brand-primary);"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold hover:bg-emerald-800">
+              Stampa Tutte le Segnalazioni
+            </button>
+            <button onclick="logoutCouncilor()" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold hover:bg-slate-300">
+              Esci
+            </button>
+          </div>
+        </div>
+
+        <!-- IMPOSTAZIONE LOGO E PALETTE DEL GRUPPO -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 no-print">
+          <h3 class="text-base font-bold mb-1" style="color: var(--brand-primary);">Identità Visiva: Logo e Colori del Gruppo</h3>
+          <p class="text-xs text-slate-500 mb-4">Carica il logo "Tutti Insieme Cambiamo Belgioioso" e scegli la palette cromatica coordinata.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div>
+              <label for="logoFileInput" class="block text-xs font-bold text-slate-700 mb-1">Carica immagine logo (PNG, JPG, SVG)</label>
+              <input type="
