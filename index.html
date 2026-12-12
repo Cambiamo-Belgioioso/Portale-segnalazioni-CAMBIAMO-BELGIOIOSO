@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portale Segnalazioni – Città di Belgioioso | Cambiamo Belgioioso</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cb-navy: #0d264c;
+      --cb-navy-dark: #071730;
+      --cb-crimson: #b51d29;
+      --cb-crimson-dark: #8f141e;
+      --cb-gold: #d99b26;
+      --cb-bg: #f4f6fa;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--cb-bg);
+      color: #1e293b;
+    }
+    .cb-gradient {
+      background: linear-gradient(135deg, var(--cb-navy-dark) 0%, var(--cb-navy) 65%, #163a70 100%);
+    }
+    .cb-accent-bar {
+      background: linear-gradient(90deg, var(--cb-crimson) 0%, var(--cb-gold) 50%, var(--cb-navy) 100%);
+    }
+    .tab-btn.active {
+      background-color: var(--cb-navy);
+      color: #ffffff;
+      border-color: var(--cb-navy);
+      box-shadow: 0 4px 12px rgba(13, 38, 76, 0.22);
+    }
+    .cat-card.selected {
+      border-color: var(--cb-crimson);
+      background-color: #fff5f6;
+      box-shadow: 0 4px 14px rgba(181, 29, 41, 0.14);
+    }
+    .level-btn.selected {
+      transform: scale(1.04);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      border-width: 2px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div class="h-1.5 w-full cb-accent-bar no-print"></div>
+
+  <!-- HEADER ISTITUZIONALE CON LOGO -->
+  <header class="cb-gradient text-white shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div id="logoContainer" onclick="document.getElementById('logoUpload').click()" title="Clicca per caricare il logo ufficiale PNG/JPG" class="cursor-pointer group relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white p-1.5 shadow-xl flex items-center justify-center shrink-0 border-2 border-[#d99b26] overflow-hidden transition-transform hover:scale-105">
+          <svg id="defaultLogoSvg" viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="shieldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0d264c"/>
+                <stop offset="100%" stop-color="#173e78"/>
+              </linearGradient>
+            </defs>
+            <path d="M60 6 L108 22 V58 C108 88 86 106 60 115 C34 106 12 88 12 58 V22 Z" fill="url(#shieldGrad)" stroke="#d99b26" stroke-width="3.5"/>
+            <path d="M26 42 V31 H34 V36 H42 V31 H50 V36 H58 V31 H66 V36 H74 V31 H82 V36 H90 V31 H94 V42 Z" fill="#d99b26"/>
+            <rect x="28" y="43" width="64" height="5" fill="#b51d29"/>
+            <text x="60" y="79" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="31" letter-spacing="-1">CB</text>
+            <path d="M24 88 H96 L88 99 H32 Z" fill="#b51d29"/>
+            <text x="60" y="96" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="7.5" letter-spacing="1.2">BELGIOIOSO</text>
+          </svg>
+          <img id="customLogoImg" src="" alt="Logo Cambiamo Belgioioso" class="hidden w-full h-full object-contain rounded-xl" />
+          <span class="no-print absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-center text-white py-0.5 opacity-0 group-hover:opacity-100 transition-opacity">Cambia logo</span>
+          <input type="file" id="logoUpload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+        </div>
+
+        <div class="text-center sm:text-left">
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#b51d29] text-white text-[11px] font-bold uppercase tracking-wider mb-1.5 shadow-sm">
+            Gruppo Consiliare di Opposizione
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+            Cambiamo <span class="text-[#f3bd53]">Belgioioso</span>
+          </h1>
+          <p class="text-slate-200 text-sm sm:text-base font-medium mt-0.5">
+            Portale Civico delle Segnalazioni – Città di Belgioioso (PV)
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl px-4 py-2.5 text-center sm:text-right shrink-0">
+        <div class="text-[11px] uppercase tracking-wider text-[#f3bd53] font-bold">Data e Ora Rilevamento</div>
+        <div id="liveClock" class="text-sm sm:text-base font-bold text-white mt-0.5">--/--/---- --:--:--</div>
+        <div class="text-[11px] text-slate-300">Registrazione automatica all'invio</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGAZIONE PRINCIPALE -->
+  <nav class="max-w-5xl w-full mx-auto px-4 mt-5 no-print">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
+      <button type="button" onclick="switchTab('segnala')" id="tab-segnala" class="tab-btn active flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm border border-transparent transition-all">
+        <span>📢</span> Nuova Segnalazione
+      </button>
+      <button type="button" onclick="switchTab('anonimo')" id="tab-anonimo" class="tab-btn flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-slate-700 hover:bg-slate-100 border border-transparent transition-all">
+        <span>🕵️</span> Cosa Non Funziona (Anonimo)
+      </button>
+      <button type="button" onclick="switchTab('archivio')" id="tab-archivio" class="tab-btn flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-slate-700 hover:bg-slate-100 border border-transparent transition-all">
+        <span>📋</span> Registro & Esporta (<span id="badgeCount">0</span>)
+      </button>
+    </div>
+  </nav>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- ==================== SEZIONE 1: NUOVA SEGNALAZIONE + GRAFICO A TORTA ==================== -->
+    <section id="view-segnala" class="space-y-6">
+
+      <!-- PANORAMICA GRAFICO A TORTA IN HOME -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#0d264c]">📊 Distribuzione Percentuale Segnalazioni per Categoria</h2>
+            <p class="text-xs text-slate-500">Aggiornamento in tempo reale delle criticità segnalate sul territorio di Belgioioso.</p>
+          </div>
+          <span id="totalChartBadge" class="inline-flex items-center px-3 py-1 rounded-full bg-[#0d264c] text-white text-xs font-extrabold">
+            Totale: 0 segnalazioni
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div class="md:col-span-5 flex justify-center">
+            <div class="w-56 h-56 sm:w-64 sm:h-64 relative">
+              <canvas id="categoryPieChart"></canvas>
+            </div>
+          </div>
+          <div id="chartLegendList" class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- MODULO SEGNALAZIONE -->
+      <form id="reportForm" onsubmit="submitReport(event)" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-6">
+        
+        <div class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-[#0d264c]">Invia una Segnalazione Civica</h2>
+            <p class="text-sm text-slate-500">Giorno e orario esatto vengono allegati automaticamente al momento dell'invio.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-lg">
+            ⏱️ Timestamp automatico attivo
+          </span>
+        </div>
+
+        <!-- AVVISO PRIVACY E TUTELA DATI PRIMA DELLA SEGNALAZIONE -->
+        <div class="rounded-xl bg-[#0d264c]/5 border-l-4 border-[#0d264c] p-4 space-y-1.5">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0d264c] uppercase tracking-wide">
+            <span>🛡️</span> Tutela della Privacy e Trattamento dei Dati
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            I dati inseriti sono garantiti nel rispetto del regolamento sulla privacy (GDPR) e vengono utilizzati <strong>internamente solo ed esclusivamente per notificare l'evento di segnalazione</strong>, <strong>escludendo ogni dato sensibile</strong>. Proprio per garantire la massima riservatezza e libertà di segnalazione, è stata inserita la modalità <strong>"Cittadino di Belgioioso"</strong>.
+          </p>
+        </div>
+
+        <!-- 1. IDENTITÀ DEL SEGNALANTE -->
+        <div class="space-y-3">
+          <label class="block text-sm font-extrabold text-[#0d264c] uppercase tracking-wide">
+            1. Chi effettua la segnalazione
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 has-[:checked]:border-[#0d264c] has-[:checked]:bg-blue-50/40 transition-all">
+              <input
